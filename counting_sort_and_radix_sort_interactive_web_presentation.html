@@ -1,0 +1,1720 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Counting Sort &amp; Radix Sort: Sorting Without Comparisons</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #090d16;
+      color: #f1f5f9;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(16, 185, 129, 0.06) 0%, transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(56, 189, 248, 0.06) 0%, transparent 42%),
+        linear-gradient(rgba(56, 189, 248, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(16, 185, 129, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    @keyframes slideFadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes popIn {
+      0% { transform: translateY(-12px) scale(0.9); opacity: 0; }
+      75% { transform: translateY(2px) scale(1.03); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .slide-enter {
+      animation: slideFadeIn 0.25s ease-out forwards;
+    }
+
+    .animate-pop {
+      animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .neon-green {
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.16), inset 0 0 0 1px rgba(16, 185, 129, 0.45);
+    }
+
+    .neon-blue {
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.16), inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      background: #1e293b;
+      height: 6px;
+      border-radius: 999px;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: #10b981;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.65);
+      border: 2px solid #090d16;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- ======================================================================= -->
+  <!-- TOP PRESENTATION HEADER & PROGRESS BAR                                  -->
+  <!-- ======================================================================= -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-[#090d16]/90 border-b border-slate-800/80">
+    <!-- Top Progress Bar -->
+    <div class="w-full h-1 bg-slate-900">
+      <div id="top-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-sky-400 transition-all duration-300" style="width: 12.5%"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Course & Topic Title -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500/20 to-sky-500/20 border border-emerald-500/40 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12" />
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/25">Data Structures • Linear-Time Sorting</span>
+                <span id="slide-counter-badge" class="text-[11px] font-mono text-emerald-400 font-semibold">Slide 1 / 8</span>
+              </div>
+              <h1 class="text-sm sm:text-base font-bold tracking-tight text-white mt-0.5">
+                Counting Sort &amp; Radix Sort: <span class="text-slate-400 font-normal">Sorting Without Comparisons</span>
+              </h1>
+            </div>
+          </div>
+
+          <!-- Download .py Quick Button on Mobile/Desktop -->
+          <button onclick="downloadPythonFile()" class="lg:hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-emerald-400 border border-slate-700">
+            ↓ .py
+          </button>
+        </div>
+
+        <!-- 8-Slide Pill Navigation -->
+        <nav aria-label="Presentation Slides" class="flex items-center gap-1 overflow-x-auto pb-1 lg:pb-0">
+          <button onclick="goToSlide(0)" id="nav-pill-0" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all">1. Problem</button>
+          <button onclick="goToSlide(1)" id="nav-pill-1" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all">2. How It Works</button>
+          <button onclick="goToSlide(2)" id="nav-pill-2" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all">3. Example</button>
+          <button onclick="goToSlide(3)" id="nav-pill-3" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all">4. Interactive</button>
+          <button onclick="goToSlide(4)" id="nav-pill-4" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all">5. Python Code</button>
+          <button onclick="goToSlide(5)" id="nav-pill-5" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all">6. Complexity</button>
+          <button onclick="goToSlide(6)" id="nav-pill-6" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all">7. Real-World</button>
+          <button onclick="goToSlide(7)" id="nav-pill-7" class="nav-pill px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all">8. Quiz &amp; Sources</button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================= -->
+  <!-- MAIN SLIDE VIEWPORT                                                     -->
+  <!-- ======================================================================= -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 1: THE PROBLEM                                                  -->
+    <!-- ===================================================================== -->
+    <section id="slide-0" class="slide-section space-y-6">
+      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
+        <div class="flex items-center gap-2.5 mb-3">
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-mono text-xs font-bold border border-emerald-500/30">SECTION 01</span>
+          <span class="text-xs font-mono text-slate-400 uppercase tracking-wider">Motivation &amp; Lower Bounds</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-4">
+          The Problem: Breaking the <span class="text-amber-400 font-mono">Ω(n log n)</span> Comparison Barrier
+        </h2>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-7 space-y-4 text-sm sm:text-base text-slate-300 leading-relaxed">
+            <p>
+              Standard general-purpose sorting algorithms—such as <strong class="text-white">Merge Sort</strong>, <strong class="text-white">Quick Sort</strong>, and <strong class="text-white">Heap Sort</strong>—determine element order exclusively by comparing pairs of elements (<code class="font-mono text-sky-400">a &lt; b</code>).
+            </p>
+            <p>
+              Using a binary decision-tree model, distinguishing among all <code class="font-mono text-slate-200">n!</code> possible permutations of <code class="font-mono text-slate-200">n</code> items requires a tree height of at least <code class="font-mono text-amber-300 font-semibold">log₂(n!) = Ω(n log n)</code>. Thus, <strong class="text-amber-300">no comparison-based algorithm can ever run faster than O(n log n) in the worst case</strong>.
+            </p>
+            <div class="bg-[#090d16] border border-emerald-500/30 rounded-xl p-4">
+              <h3 class="text-sm font-bold text-emerald-400 mb-1.5">What Real Problem Do Counting &amp; Radix Sort Solve?</h3>
+              <p class="text-xs sm:text-sm text-slate-300">
+                When keys are <strong class="text-white">non-negative integers</strong>, fixed-length strings, or structured digits within a known range <code class="font-mono text-emerald-300">[0, k]</code>, comparing elements pairwise wastes structural information. <strong class="text-sky-400">Counting Sort</strong> and <strong class="text-emerald-400">Radix Sort</strong> exploit the numeric value or digits of keys directly as array indices, achieving <strong class="text-white">linear O(n)</strong> runtime when key size is bounded.
+              </p>
+            </div>
+          </div>
+
+          <!-- Everyday Example Card -->
+          <div class="lg:col-span-5 bg-[#090d16] border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono uppercase tracking-wider text-sky-400 font-bold">Everyday Real-World Analogy</span>
+              <span class="px-2 py-0.5 rounded bg-sky-500/10 text-sky-300 font-mono text-[11px]">Zero Pairwise Comparisons</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-bold text-white">
+              📮 Sorting 10,000 Exam Papers (Scores 0–100) or Postal ZIP Codes
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Imagine a professor grading <strong class="text-white">10,000 exam papers</strong> where every score is an integer from <code class="font-mono text-emerald-400">0</code> to <code class="font-mono text-emerald-400">100</code>.
+            </p>
+            <ul class="space-y-2.5 text-xs sm:text-sm text-slate-400">
+              <li class="flex items-start gap-2.5">
+                <span class="text-rose-400 font-bold mt-0.5">✕</span>
+                <span><strong class="text-slate-200">Comparison approach:</strong> Picking two papers at a time and asking "which score is higher?" takes ~<code class="font-mono">133,000</code> comparisons.</span>
+              </li>
+              <li class="flex items-start gap-2.5">
+                <span class="text-emerald-400 font-bold mt-0.5">✓</span>
+                <span><strong class="text-slate-200">Counting / Bucket approach:</strong> Label <code class="font-mono text-emerald-400">101</code> trays on a table (<code class="font-mono">0..100</code>). Read each paper once and drop it straight into its matching tray, then collect trays <code class="font-mono">0 → 100</code>. Total work: <strong class="text-emerald-400">1 linear pass</strong>!</span>
+              </li>
+            </ul>
+            <div class="pt-2 border-t border-slate-800/80 text-xs text-slate-400">
+              Similarly, automated postal machines sort letters by <strong class="text-sky-300">5-digit ZIP codes</strong> using 10 bins (<code class="font-mono">0–9</code>), one digit position at a time—which is literally <strong class="text-white">Radix Sort</strong>.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 2: HOW IT WORKS (PLAIN LANGUAGE + SVG DIAGRAMS)                 -->
+    <!-- ===================================================================== -->
+    <section id="slide-1" class="slide-section hidden space-y-6">
+      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
+        <div>
+          <div class="flex items-center gap-2.5 mb-2">
+            <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400 font-mono text-xs font-bold border border-sky-500/30">SECTION 02</span>
+            <span class="text-xs font-mono text-slate-400 uppercase tracking-wider">Core Mechanism &amp; Visual Architecture</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            How It Works: Direct Indexing &amp; Digit-by-Digit Passes
+          </h2>
+        </div>
+
+        <!-- Two Algorithm Cards -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Counting Sort Explanation -->
+          <div class="bg-[#090d16] border border-slate-800 rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-bold text-emerald-400">1. Counting Sort (3-Phase Pipeline)</h3>
+              <span class="text-xs font-mono px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">O(n + k)</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Instead of asking <em>"Is A smaller than B?"</em>, Counting Sort asks: <strong class="text-white">"How many elements are ≤ x?"</strong> That count directly gives <code class="font-mono text-emerald-400">x</code>'s final sorted index!
+            </p>
+            <ol class="space-y-2 text-xs sm:text-sm text-slate-300 list-decimal list-inside">
+              <li><strong class="text-white">Frequency Tally:</strong> Create <code class="font-mono text-sky-400">count[0..k]</code> initialized to 0. For each input value <code class="font-mono">x</code>, increment <code class="font-mono">count[x]++</code>.</li>
+              <li><strong class="text-white">Prefix Sums (Cumulative):</strong> Transform <code class="font-mono">count[i] += count[i - 1]</code> so each slot stores the <em>ending boundary</em> of key <code class="font-mono">i</code> in the output.</li>
+              <li><strong class="text-white">Stable Backward Placement:</strong> Iterate input from <code class="font-mono">n - 1</code> down to <code class="font-mono">0</code>, placing <code class="font-mono">arr[i]</code> at <code class="font-mono">output[count[arr[i]] - 1]</code> and decrementing <code class="font-mono">count[arr[i]]</code>.</li>
+            </ol>
+          </div>
+
+          <!-- LSD Radix Sort Explanation -->
+          <div class="bg-[#090d16] border border-slate-800 rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-bold text-sky-400">2. LSD Radix Sort (Multi-Pass Buckets)</h3>
+              <span class="text-xs font-mono px-2.5 py-1 rounded bg-sky-500/10 text-sky-300 border border-sky-500/25">O(d · (n + b))</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              What if numbers are large (e.g., <code class="font-mono">0</code> to <code class="font-mono">999,999</code>)? Making a 1-million-element count array wastes memory. <strong class="text-white">Least Significant Digit (LSD) Radix Sort</strong> breaks each number into <code class="font-mono text-sky-400">d</code> individual digits (base <code class="font-mono">b = 10</code>):
+            </p>
+            <ol class="space-y-2 text-xs sm:text-sm text-slate-300 list-decimal list-inside">
+              <li>Start at the <strong class="text-white">rightmost digit (1s place)</strong> and distribute elements into <strong class="text-emerald-400">10 buckets (0–9)</strong> based on <code class="font-mono">(num // 10^p) % 10</code>.</li>
+              <li>Collect elements back from buckets <code class="font-mono">0 → 9</code> in <strong class="text-amber-300">FIFO order</strong> (preserving relative order of ties).</li>
+              <li>Repeat for the <strong class="text-white">10s place, 100s place, ..., up to d digits</strong>. Because each pass is <strong class="text-emerald-400">stable</strong>, previous lower-digit ordering is never destroyed!</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Custom SVG Architecture Diagram -->
+        <div class="bg-[#090d16] border border-slate-800 rounded-2xl p-4 sm:p-6">
+          <div class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-3">Visual Diagram: Comparison Decision Tree vs. Direct Bucket Indexing</div>
+          <svg viewBox="0 0 920 220" class="w-full h-auto" role="img" aria-label="Diagram comparing O(n log n) comparison tree with O(d(n+k)) direct bucket indexing">
+            <!-- Left Box: Comparison Tree -->
+            <rect x="10" y="10" width="380" height="200" rx="14" fill="#111827" stroke="#334155" stroke-width="1.5" />
+            <text x="200" y="36" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-size="13" font-weight="bold">Comparison Sorting: Ω(n log n)</text>
+            <!-- Tree Nodes -->
+            <circle cx="200" cy="72" r="18" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5" />
+            <text x="200" y="76" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono, monospace" font-size="11">a &lt; b?</text>
+            <line x1="184" y1="84" x2="125" y2="122" stroke="#64748b" stroke-width="1.5" />
+            <line x1="216" y1="84" x2="275" y2="122" stroke="#64748b" stroke-width="1.5" />
+            <circle cx="120" cy="134" r="16" fill="#1e293b" stroke="#94a3b8" stroke-width="1.2" />
+            <text x="120" y="138" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="10">b &lt; c?</text>
+            <circle cx="280" cy="134" r="16" fill="#1e293b" stroke="#94a3b8" stroke-width="1.2" />
+            <text x="280" y="138" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="10">a &lt; c?</text>
+            <text x="200" y="185" text-anchor="middle" fill="#94a3b8" font-family="Inter, sans-serif" font-size="11">Must distinguish n! leaves via binary branches</text>
+
+            <!-- Arrow between models -->
+            <path d="M 405 110 L 455 110" stroke="#10b981" stroke-width="2.5" stroke-dasharray="4 3" />
+            <polygon points="455,105 466,110 455,115" fill="#10b981" />
+
+            <!-- Right Box: Non-Comparison Direct Indexing -->
+            <rect x="475" y="10" width="435" height="200" rx="14" fill="#111827" stroke="#10b981" stroke-opacity="0.5" stroke-width="1.5" />
+            <text x="692" y="36" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono, monospace" font-size="13" font-weight="bold">Radix / Counting Sort: O(d · (n + b))</text>
+
+            <!-- Input pills -->
+            <rect x="505" y="54" width="54" height="28" rx="6" fill="#090d16" stroke="#38bdf8" />
+            <text x="532" y="72" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono, monospace" font-size="12" font-weight="bold">17<tspan fill="#10b981">0</tspan></text>
+
+            <rect x="572" y="54" width="54" height="28" rx="6" fill="#090d16" stroke="#38bdf8" />
+            <text x="599" y="72" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono, monospace" font-size="12" font-weight="bold">80<tspan fill="#10b981">2</tspan></text>
+
+            <rect x="639" y="54" width="54" height="28" rx="6" fill="#090d16" stroke="#38bdf8" />
+            <text x="666" y="72" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono, monospace" font-size="12" font-weight="bold">4<tspan fill="#10b981">5</tspan></text>
+
+            <rect x="706" y="54" width="54" height="28" rx="6" fill="#090d16" stroke="#38bdf8" />
+            <text x="733" y="72" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono, monospace" font-size="12" font-weight="bold">9<tspan fill="#10b981">0</tspan></text>
+
+            <!-- Direct mapping lines to Buckets -->
+            <line x1="532" y1="82" x2="532" y2="128" stroke="#10b981" stroke-width="1.5" />
+            <line x1="733" y1="82" x2="545" y2="128" stroke="#10b981" stroke-width="1.5" />
+            <line x1="599" y1="82" x2="625" y2="128" stroke="#38bdf8" stroke-width="1.5" />
+            <line x1="666" y1="82" x2="755" y2="128" stroke="#a855f7" stroke-width="1.5" />
+
+            <!-- Buckets -->
+            <rect x="500" y="132" width="76" height="42" rx="8" fill="#090d16" stroke="#10b981" />
+            <text x="538" y="150" text-anchor="middle" fill="#10b981" font-family="JetBrains Mono, monospace" font-size="10">Bucket [0]</text>
+            <text x="538" y="165" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono, monospace" font-size="10">170, 90</text>
+
+            <rect x="590" y="132" width="76" height="42" rx="8" fill="#090d16" stroke="#38bdf8" />
+            <text x="628" y="150" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="10">Bucket [2]</text>
+            <text x="628" y="165" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono, monospace" font-size="10">802</text>
+
+            <rect x="680" y="132" width="44" height="42" rx="8" fill="#090d16" stroke="#475569" />
+            <text x="702" y="156" text-anchor="middle" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="11">...</text>
+
+            <rect x="736" y="132" width="76" height="42" rx="8" fill="#090d16" stroke="#a855f7" />
+            <text x="774" y="150" text-anchor="middle" fill="#c084fc" font-family="JetBrains Mono, monospace" font-size="10">Bucket [5]</text>
+            <text x="774" y="165" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono, monospace" font-size="10">45</text>
+
+            <text x="692" y="196" text-anchor="middle" fill="#94a3b8" font-family="Inter, sans-serif" font-size="11">O(1) direct address lookup using digit value as bucket index</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 3: STEP-BY-STEP WORKED EXAMPLE                                  -->
+    <!-- ===================================================================== -->
+    <section id="slide-2" class="slide-section hidden space-y-6">
+      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2.5 mb-2">
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-mono text-xs font-bold border border-emerald-500/30">SECTION 03</span>
+              <span class="text-xs font-mono text-slate-400 uppercase tracking-wider">Complete Trace on 7 Items</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              Step-by-Step Worked Example
+            </h2>
+          </div>
+          <div class="bg-[#090d16] border border-slate-800 px-4 py-2.5 rounded-xl font-mono text-xs sm:text-sm">
+            Initial Array: <span class="text-sky-400 font-bold">[170, 45, 75, 90, 802, 24, 2]</span>
+          </div>
+        </div>
+
+        <!-- 3 Passes Cards -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <!-- Pass 1 -->
+          <div class="bg-[#090d16] border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-mono font-bold px-2.5 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/30">PASS 1 • 1s Place (10⁰)</span>
+                <span class="text-xs font-mono text-slate-500">(x // 1) % 10</span>
+              </div>
+              <p class="text-xs text-slate-400 mb-3">Group by rightmost digit (units):</p>
+              <div class="space-y-1.5 font-mono text-xs bg-[#111827] p-3 rounded-xl border border-slate-800/80">
+                <div><span class="text-emerald-400 font-bold">Bucket [0]:</span> 17<span class="text-emerald-400 underline">0</span>, 9<span class="text-emerald-400 underline">0</span></div>
+                <div><span class="text-emerald-400 font-bold">Bucket [2]:</span> 80<span class="text-emerald-400 underline">2</span>, <span class="text-emerald-400 underline">2</span></div>
+                <div><span class="text-emerald-400 font-bold">Bucket [4]:</span> 2<span class="text-emerald-400 underline">4</span></div>
+                <div><span class="text-emerald-400 font-bold">Bucket [5]:</span> 4<span class="text-emerald-400 underline">5</span>, 7<span class="text-emerald-400 underline">5</span></div>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-slate-800">
+              <div class="text-[11px] font-mono text-slate-400 mb-1">Collected After Pass 1 (FIFO):</div>
+              <div class="font-mono text-xs sm:text-sm font-bold text-white bg-slate-900 px-3 py-2 rounded-lg border border-slate-700">
+                [170, 90, 802, 2, 24, 45, 75]
+              </div>
+            </div>
+          </div>
+
+          <!-- Pass 2 -->
+          <div class="bg-[#090d16] border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-mono font-bold px-2.5 py-0.5 rounded bg-purple-500/15 text-purple-300 border border-purple-500/30">PASS 2 • 10s Place (10¹)</span>
+                <span class="text-xs font-mono text-slate-500">(x // 10) % 10</span>
+              </div>
+              <p class="text-xs text-slate-400 mb-3">Group Pass 1 result by tens digit (note <code class="font-mono">2</code> = <code class="font-mono">02</code>):</p>
+              <div class="space-y-1.5 font-mono text-xs bg-[#111827] p-3 rounded-xl border border-slate-800/80">
+                <div><span class="text-purple-300 font-bold">Bucket [0]:</span> 8<span class="text-purple-300 underline">0</span>2, <span class="text-purple-300 underline">0</span>2</div>
+                <div><span class="text-purple-300 font-bold">Bucket [2]:</span> <span class="text-purple-300 underline">2</span>4</div>
+                <div><span class="text-purple-300 font-bold">Bucket [4]:</span> <span class="text-purple-300 underline">4</span>5</div>
+                <div><span class="text-purple-300 font-bold">Bucket [7]:</span> 1<span class="text-purple-300 underline">7</span>0, <span class="text-purple-300 underline">7</span>5</div>
+                <div><span class="text-purple-300 font-bold">Bucket [9]:</span> <span class="text-purple-300 underline">9</span>0</div>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-slate-800">
+              <div class="text-[11px] font-mono text-slate-400 mb-1">Collected After Pass 2 (FIFO):</div>
+              <div class="font-mono text-xs sm:text-sm font-bold text-white bg-slate-900 px-3 py-2 rounded-lg border border-slate-700">
+                [802, 2, 24, 45, 170, 75, 90]
+              </div>
+            </div>
+          </div>
+
+          <!-- Pass 3 -->
+          <div class="bg-[#090d16] border border-emerald-500/40 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-mono font-bold px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">PASS 3 • 100s Place (10²)</span>
+                <span class="text-xs font-mono text-slate-500">(x // 100) % 10</span>
+              </div>
+              <p class="text-xs text-slate-400 mb-3">Group Pass 2 result by hundreds digit (leading 0s for 2-digit numbers):</p>
+              <div class="space-y-1.5 font-mono text-xs bg-[#111827] p-3 rounded-xl border border-slate-800/80">
+                <div><span class="text-emerald-400 font-bold">Bucket [0]:</span> <span class="text-emerald-400 underline">0</span>02, <span class="text-emerald-400 underline">0</span>24, <span class="text-emerald-400 underline">0</span>45, <span class="text-emerald-400 underline">0</span>75, <span class="text-emerald-400 underline">0</span>90</div>
+                <div><span class="text-emerald-400 font-bold">Bucket [1]:</span> <span class="text-emerald-400 underline">1</span>70</div>
+                <div><span class="text-emerald-400 font-bold">Bucket [8]:</span> <span class="text-emerald-400 underline">8</span>02</div>
+              </div>
+            </div>
+            <div class="pt-3 border-t border-slate-800">
+              <div class="text-[11px] font-mono text-emerald-400 mb-1">Final Sorted Output ✓:</div>
+              <div class="font-mono text-xs sm:text-sm font-bold text-emerald-300 bg-emerald-500/10 px-3 py-2 rounded-lg border border-emerald-500/40">
+                [2, 24, 45, 75, 90, 170, 802]
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mini Counting Sort Subroutine Trace -->
+        <div class="bg-[#090d16] border border-slate-800 rounded-2xl p-5">
+          <h3 class="text-sm font-bold text-amber-300 mb-2">Inside Pass 1: How Counting Sort Preserves Stability via Prefix Sums</h3>
+          <p class="text-xs sm:text-sm text-slate-300 mb-3">
+            In Pass 1, the extracted units digits for <code class="font-mono text-slate-200">[170, 45, 75, 90, 802, 24, 2]</code> are <code class="font-mono text-sky-400">[0, 5, 5, 0, 2, 4, 2]</code>:
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 font-mono text-xs">
+            <div class="bg-[#111827] p-3 rounded-xl border border-slate-800">
+              <div class="text-slate-400 mb-1">1. Frequency Count (0..5):</div>
+              <div class="text-slate-200">[2, 0, 2, 0, 1, 2]</div>
+            </div>
+            <div class="bg-[#111827] p-3 rounded-xl border border-slate-800">
+              <div class="text-slate-400 mb-1">2. Cumulative Prefix Sum:</div>
+              <div class="text-emerald-400">[2, 2, 4, 4, 5, 7]</div>
+            </div>
+            <div class="bg-[#111827] p-3 rounded-xl border border-slate-800">
+              <div class="text-slate-400 mb-1">3. Right-to-Left Placement:</div>
+              <div class="text-sky-300">75 goes to idx 6, then 45 to idx 5 → [45, 75] order kept!</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 4: INTERACTIVE ELEMENT (BUCKETS FILL DIGIT BY DIGIT)            -->
+    <!-- ===================================================================== -->
+    <section id="slide-3" class="slide-section hidden space-y-5">
+      <!-- Interactive Control Card -->
+      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+          <!-- Mode Toggle -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-mono text-xs font-bold border border-emerald-500/30">SECTION 04</span>
+            <button id="algo-radix-btn" onclick="selectAlgorithm('radix')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-sky-500/15 text-sky-300 border border-sky-500/40">
+              Radix Sort (Buckets 0–9)
+            </button>
+            <button id="algo-counting-btn" onclick="selectAlgorithm('counting')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-slate-900/80 text-slate-400 border border-slate-800 hover:text-slate-200">
+              Counting Sort (Prefix Sums)
+            </button>
+          </div>
+
+          <!-- Custom Input & Presets -->
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="custom-array-input" type="text" value="170, 45, 75, 90, 802, 24, 2" aria-label="Custom numbers input" placeholder="e.g., 329, 457, 657, 839" class="w-full sm:w-60 px-3 py-2 rounded-xl bg-[#090d16] border border-slate-700 text-xs sm:text-sm font-mono text-slate-100 focus:outline-none focus:border-sky-400" />
+            <button onclick="applyCustomArray()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition-colors">
+              Load Array
+            </button>
+            <button onclick="loadPreset('default')" class="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-sky-400 text-xs font-medium border border-slate-700/80 transition-colors">
+              Default 7
+            </button>
+            <button onclick="loadPreset('random')" class="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-emerald-400 text-xs font-medium border border-slate-700/80 transition-colors">
+              Randomize
+            </button>
+            <button onclick="resetVisualizer()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white text-xs font-medium border border-slate-800 transition-colors">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Step Controls & Live Narration Banner -->
+        <div class="pt-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          <div class="flex-1 bg-[#090d16] border border-slate-800 rounded-xl px-4 py-3 flex items-center gap-3">
+            <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0 animate-pulse"></div>
+            <div id="step-explanation" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              Press <span class="text-emerald-400 font-bold">Next →</span> to watch buckets fill digit by digit!
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="prev-step-btn" onclick="handlePrevStep()" disabled class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700 transition-all">
+              ← Previous
+            </button>
+            <button id="next-step-btn" onclick="handleNextStep()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-[#05100c] font-bold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 transition-all active:scale-95">
+              Next Step →
+            </button>
+            <button id="autoplay-btn" onclick="toggleAutoPlay()" class="px-3.5 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700 transition-all">
+              <span id="autoplay-icon">▶</span> <span id="autoplay-label">Auto</span>
+            </button>
+          </div>
+        </div>
+        <div id="input-feedback" class="hidden mt-3 text-xs font-mono text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2"></div>
+      </div>
+
+      <!-- RADIX SORT INTERACTIVE STAGE -->
+      <div id="radix-workspace" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="bg-[#111827] border border-slate-800 rounded-xl px-4 py-2.5 flex items-center justify-between">
+            <span class="text-xs text-slate-400">Current Pass:</span>
+            <span id="radix-pass-badge" class="text-xs sm:text-sm font-mono font-bold text-sky-400">Pass 1: 1s Place (10⁰)</span>
+          </div>
+          <div class="bg-[#111827] border border-slate-800 rounded-xl px-4 py-2.5 flex items-center justify-between">
+            <span class="text-xs text-slate-400">Operation Phase:</span>
+            <span id="radix-phase-badge" class="text-xs sm:text-sm font-mono font-semibold text-emerald-400">Distribute to Buckets</span>
+          </div>
+          <div class="bg-[#111827] border border-slate-800 rounded-xl px-4 py-2.5 flex items-center justify-between">
+            <span class="text-xs text-slate-400">Step History:</span>
+            <span id="radix-step-counter" class="text-xs sm:text-sm font-mono font-bold text-slate-200">Step 0</span>
+          </div>
+        </div>
+
+        <!-- Working Array -->
+        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400">Working Array (Scanned Left → Right)</h3>
+            <span class="text-xs text-slate-500 font-mono">Highlighted digit determines target bucket</span>
+          </div>
+          <div id="radix-array-container" class="flex flex-wrap items-center gap-2.5 min-h-[64px]"></div>
+        </div>
+
+        <!-- 10 Buckets Grid -->
+        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-xs font-mono uppercase tracking-wider text-emerald-400">Digit Buckets [0 – 9] (FIFO Queues)</h3>
+            <span class="text-xs text-slate-400">Items stack upward in arrival order</span>
+          </div>
+          <div id="radix-buckets-grid" class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- COUNTING SORT INTERACTIVE STAGE -->
+      <div id="counting-workspace" class="hidden space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="bg-[#111827] border border-slate-800 rounded-xl px-4 py-2.5 flex items-center justify-between">
+            <span class="text-xs text-slate-400">Phase:</span>
+            <span id="counting-phase-badge" class="text-xs sm:text-sm font-mono font-bold text-sky-400">1. Frequency Tally</span>
+          </div>
+          <div class="bg-[#111827] border border-slate-800 rounded-xl px-4 py-2.5 flex items-center justify-between">
+            <span class="text-xs text-slate-400">Key Range (0..k):</span>
+            <span id="counting-range-badge" class="text-xs sm:text-sm font-mono font-semibold text-emerald-400">k = 0</span>
+          </div>
+          <div class="bg-[#111827] border border-slate-800 rounded-xl px-4 py-2.5 flex items-center justify-between">
+            <span class="text-xs text-slate-400">Step History:</span>
+            <span id="counting-step-counter" class="text-xs sm:text-sm font-mono font-bold text-slate-200">Step 0</span>
+          </div>
+        </div>
+
+        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-4">
+          <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-2.5">1. Input Array</h3>
+          <div id="counting-input-container" class="flex flex-wrap gap-2 min-h-[56px]"></div>
+        </div>
+
+        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-4">
+          <h3 id="counting-aux-title" class="text-xs font-mono uppercase tracking-wider text-emerald-400 mb-2.5">2. Count Array [0..k]</h3>
+          <div id="counting-count-container" class="flex flex-wrap gap-2 min-h-[68px]"></div>
+        </div>
+
+        <div class="bg-[#111827] border border-slate-800 rounded-2xl p-4">
+          <h3 class="text-xs font-mono uppercase tracking-wider text-sky-400 mb-2.5">3. Stable Sorted Output [0..n-1]</h3>
+          <div id="counting-output-container" class="flex flex-wrap gap-2 min-h-[56px]"></div>
+        </div>
+      </div>
+
+      <!-- Interactive Crossover & Limits Explorer -->
+      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-4">
+          <h3 class="text-sm sm:text-base font-bold text-white">Interactive Crossover Lab: When Do They Beat O(n log n)?</h3>
+          <span class="text-xs font-mono text-slate-400">Adjust n, digits d, and range k</span>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div class="lg:col-span-5 space-y-3 bg-[#090d16] p-4 rounded-xl border border-slate-800">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Items (n):</span>
+                <span id="sim-n-val" class="font-mono font-bold text-emerald-400">10,000</span>
+              </div>
+              <input id="sim-n" type="range" min="100" max="100000" step="100" value="10000" oninput="updateComplexitySim()" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Digits (d) — Radix:</span>
+                <span id="sim-d-val" class="font-mono font-bold text-sky-400">4 digits</span>
+              </div>
+              <input id="sim-d" type="range" min="1" max="14" step="1" value="4" oninput="updateComplexitySim()" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">Max Key Range (k) — Counting:</span>
+                <span id="sim-k-val" class="font-mono font-bold text-purple-400">5,000</span>
+              </div>
+              <input id="sim-k" type="range" min="50" max="250000" step="50" value="5000" oninput="updateComplexitySim()" class="w-full" />
+            </div>
+          </div>
+
+          <div class="lg:col-span-7 space-y-3">
+            <div class="space-y-2 text-xs">
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-amber-300 font-semibold">Merge / Quick Sort: O(n log₂ n)</span><span id="ops-comparison" class="font-mono text-amber-300">132,877 ops</span></div>
+                <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden"><div id="bar-comparison" class="bg-amber-400 h-full rounded-full transition-all"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-sky-400 font-semibold">Radix Sort: O(d · (n + 10))</span><span id="ops-radix" class="font-mono text-sky-400">40,040 ops</span></div>
+                <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden"><div id="bar-radix" class="bg-sky-400 h-full rounded-full transition-all"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-1"><span class="text-emerald-400 font-semibold">Counting Sort: O(n + k)</span><span id="ops-counting" class="font-mono text-emerald-400">15,000 ops</span></div>
+                <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden"><div id="bar-counting" class="bg-emerald-400 h-full rounded-full transition-all"></div></div>
+              </div>
+            </div>
+            <div id="sim-verdict" class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 5: PYTHON CODE & SAMPLE OUTPUT                                  -->
+    <!-- ===================================================================== -->
+    <section id="slide-4" class="slide-section hidden space-y-6">
+      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2.5 mb-2">
+              <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400 font-mono text-xs font-bold border border-sky-500/30">SECTION 05</span>
+              <span class="text-xs font-mono text-slate-400 uppercase tracking-wider">Runnable Python 3 Implementation</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              Python Implementation &amp; Sample Execution
+            </h2>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <button onclick="copyPythonCode(this)" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700 transition-colors">
+              Copy Code
+            </button>
+            <button onclick="downloadPythonFile()" class="px-4 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs sm:text-sm font-semibold border border-emerald-500/40 transition-colors">
+              ↓ Download sorting.py
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Python Source Code -->
+          <div class="lg:col-span-8 bg-[#090d16] border border-slate-800 rounded-2xl overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-emerald-400">sorting.py</span>
+              <span class="text-[11px] font-mono text-slate-400">Includes AI-disclosure comment per course policy</span>
+            </div>
+            <pre id="python-source-code" class="p-4 text-xs font-mono text-slate-200 overflow-x-auto leading-relaxed"><code># Note: Structure and comments refined with AI assistance; every line understood and verified by the student.
+
+def counting_sort(arr: list[int]) -> list[int]:
+    """Sorts a list of non-negative integers using Counting Sort in O(n + k) time."""
+    if not arr:
+        return []
+
+    max_val = max(arr)
+    n = len(arr)
+    count = [0] * (max_val + 1)
+    output = [0] * n
+
+    # Step 1: Count occurrences of each integer key
+    for num in arr:
+        count[num] += 1
+
+    # Step 2: Compute cumulative prefix sums to determine final positions
+    for i in range(1, max_val + 1):
+        count[i] += count[i - 1]
+
+    # Step 3: Build output array right-to-left to preserve stability
+    for i in range(n - 1, -1, -1):
+        val = arr[i]
+        output[count[val] - 1] = val
+        count[val] -= 1
+
+    return output
+
+
+def counting_sort_by_digit(arr: list[int], exp: int) -> list[int]:
+    """Stable Counting Sort subroutine sorting arr according to the digit at exp (10^d)."""
+    n = len(arr)
+    output = [0] * n
+    count = [0] * 10  # Base-10 digits: 0 through 9
+
+    # Tally frequencies of the current digit
+    for num in arr:
+        digit = (num // exp) % 10
+        count[digit] += 1
+
+    # Prefix sums give ending indices for each bucket (0..9)
+    for i in range(1, 10):
+        count[i] += count[i - 1]
+
+    # Place items backward so equal digits retain their previous pass order
+    for i in range(n - 1, -1, -1):
+        digit = (arr[i] // exp) % 10
+        output[count[digit] - 1] = arr[i]
+        count[digit] -= 1
+
+    return output
+
+
+def radix_sort(arr: list[int]) -> list[int]:
+    """Sorts non-negative integers from Least Significant Digit (LSD) to Most Significant Digit."""
+    if not arr:
+        return []
+
+    max_val = max(arr)
+    result = list(arr)
+    exp = 1  # Start at 1s place (10^0)
+
+    while max_val // exp > 0:
+        result = counting_sort_by_digit(result, exp)
+        exp *= 10
+
+    return result
+
+
+if __name__ == "__main__":
+    sample_data = [170, 45, 75, 90, 802, 24, 2]
+    print("Original Array:", sample_data)
+    print("Radix Sort:    ", radix_sort(sample_data))
+    print("Counting Sort: ", counting_sort([4, 2, 2, 8, 3, 3, 1]))</code></pre>
+          </div>
+
+          <!-- Sample Input & Console Output -->
+          <div class="lg:col-span-4 space-y-4">
+            <div class="bg-[#090d16] border border-slate-800 rounded-2xl p-4 space-y-3">
+              <div class="text-xs font-mono uppercase tracking-wider text-sky-400 font-bold">Sample Console Output</div>
+              <pre class="p-3.5 rounded-xl bg-[#111827] border border-slate-800 text-xs font-mono text-emerald-300 overflow-x-auto leading-relaxed">$ python3 sorting.py
+Original Array: [170, 45, 75, 90, 802, 24, 2]
+Radix Sort:     [2, 24, 45, 75, 90, 170, 802]
+Counting Sort:  [1, 2, 2, 3, 3, 4, 8]</pre>
+            </div>
+
+            <div class="bg-[#090d16] border border-slate-800 rounded-2xl p-4 space-y-2.5 text-xs sm:text-sm text-slate-300">
+              <h3 class="font-bold text-white">Key Implementation Details</h3>
+              <ul class="space-y-2 text-xs text-slate-400 list-disc list-inside">
+                <li><strong class="text-slate-200">Backward Loop (<code class="font-mono">n-1 → 0</code>):</strong> Essential for stability. If we iterated forward, duplicate digits would reverse order on every pass, breaking Radix Sort!</li>
+                <li><strong class="text-slate-200">Integer Division (<code class="font-mono">(num // exp) % 10</code>):</strong> Extracts the exact base-10 digit in <code class="font-mono">O(1)</code> arithmetic without slow string conversions.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 6: COMPLEXITY & LIMITS                                          -->
+    <!-- ===================================================================== -->
+    <section id="slide-5" class="slide-section hidden space-y-6">
+      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
+        <div>
+          <div class="flex items-center gap-2.5 mb-2">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-mono text-xs font-bold border border-emerald-500/30">SECTION 06</span>
+            <span class="text-xs font-mono text-slate-400 uppercase tracking-wider">Asymptotic Bounds &amp; Theoretical Limits</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            Time &amp; Space Complexity Analysis
+          </h2>
+        </div>
+
+        <!-- Big-O Table -->
+        <div class="overflow-x-auto bg-[#090d16] border border-slate-800 rounded-2xl">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400 font-mono text-xs uppercase bg-slate-900/60">
+                <th class="py-3.5 px-4">Algorithm</th>
+                <th class="py-3.5 px-4">Best Case</th>
+                <th class="py-3.5 px-4">Average Case</th>
+                <th class="py-3.5 px-4">Worst Case</th>
+                <th class="py-3.5 px-4">Auxiliary Space</th>
+                <th class="py-3.5 px-4">Stable?</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/80 font-mono">
+              <tr class="bg-emerald-500/5">
+                <td class="py-4 px-4 font-sans font-bold text-emerald-400">Counting Sort</td>
+                <td class="py-4 px-4 text-slate-200">O(n + k)</td>
+                <td class="py-4 px-4 text-slate-200">O(n + k)</td>
+                <td class="py-4 px-4 text-slate-200">O(n + k)</td>
+                <td class="py-4 px-4 text-amber-300">O(n + k)</td>
+                <td class="py-4 px-4 text-emerald-400">Yes</td>
+              </tr>
+              <tr class="bg-sky-500/5">
+                <td class="py-4 px-4 font-sans font-bold text-sky-400">Radix Sort (LSD)</td>
+                <td class="py-4 px-4 text-slate-200">O(d · (n + b))</td>
+                <td class="py-4 px-4 text-slate-200">O(d · (n + b))</td>
+                <td class="py-4 px-4 text-slate-200">O(d · (n + b))</td>
+                <td class="py-4 px-4 text-amber-300">O(n + b)</td>
+                <td class="py-4 px-4 text-emerald-400">Yes</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Explanations: Why Best=Avg=Worst, When They Win, and Limits -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="bg-[#090d16] border border-slate-800 rounded-2xl p-5 space-y-2.5">
+            <h3 class="text-sm sm:text-base font-bold text-white">Why Best = Average = Worst?</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Both algorithms are <strong class="text-sky-400">data-oblivious</strong> in control flow. Even if the input is already sorted, Counting Sort must scan all <code class="font-mono">n</code> elements to populate <code class="font-mono">count[0..k]</code>, compute all <code class="font-mono">k</code> prefix sums, and rebuild <code class="font-mono">output[0..n-1]</code>. Radix Sort always executes all <code class="font-mono">d</code> digit passes.
+            </p>
+          </div>
+
+          <div class="bg-[#090d16] border border-emerald-500/30 rounded-2xl p-5 space-y-2.5">
+            <h3 class="text-sm sm:text-base font-bold text-emerald-400">When Do They Beat O(n log n)?</h3>
+            <ul class="text-xs sm:text-sm text-slate-300 space-y-2 list-disc list-inside">
+              <li><strong class="text-white">Counting Sort:</strong> Beats <code class="font-mono">O(n log n)</code> whenever key range <code class="font-mono text-emerald-300">k = O(n)</code> (for example, sorting 1 million ages <code class="font-mono">0..120</code>).</li>
+              <li><strong class="text-white">Radix Sort:</strong> Beats <code class="font-mono">O(n log n)</code> when digit count <code class="font-mono text-sky-300">d &lt; log_b(n)</code> (e.g., 32-bit integers using base <code class="font-mono">b = 2⁸ = 256</code> takes only <code class="font-mono">d = 4</code> passes!).</li>
+            </ul>
+          </div>
+
+          <div class="bg-[#090d16] border border-rose-500/30 rounded-2xl p-5 space-y-2.5">
+            <h3 class="text-sm sm:text-base font-bold text-rose-400">Fundamental Limits</h3>
+            <ul class="text-xs sm:text-sm text-slate-300 space-y-2 list-disc list-inside">
+              <li><strong class="text-white">Huge Key Range (<code class="font-mono">k ≫ n</code>):</strong> Sorting <code class="font-mono">[1, 10⁹]</code> with Counting Sort allocates 1 billion array slots for 2 numbers.</li>
+              <li><strong class="text-white">Not In-Place:</strong> Requires <code class="font-mono">O(n + k)</code> extra RAM, causing more CPU cache misses than Quick Sort on small arrays.</li>
+              <li><strong class="text-white">Key Restrictions:</strong> Requires discrete integer/string keys (cannot sort arbitrary objects with custom comparators).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 7: COMPARISON & REAL-WORLD USE                                  -->
+    <!-- ===================================================================== -->
+    <section id="slide-6" class="slide-section hidden space-y-6">
+      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
+        <div>
+          <div class="flex items-center gap-2.5 mb-2">
+            <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400 font-mono text-xs font-bold border border-sky-500/30">SECTION 07</span>
+            <span class="text-xs font-mono text-slate-400 uppercase tracking-wider">Course Alternatives &amp; Production Systems</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            Comparison with Course Algorithms &amp; Real-World Use
+          </h2>
+        </div>
+
+        <!-- Comparison Table vs Quick Sort & Merge Sort -->
+        <div class="overflow-x-auto bg-[#090d16] border border-slate-800 rounded-2xl">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400 font-mono text-xs uppercase bg-slate-900/60">
+                <th class="py-3 px-4">Criterion</th>
+                <th class="py-3 px-4 text-emerald-400">Counting Sort</th>
+                <th class="py-3 px-4 text-sky-400">Radix Sort (LSD)</th>
+                <th class="py-3 px-4 text-amber-300">Merge Sort</th>
+                <th class="py-3 px-4 text-purple-300">Quick Sort</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/80">
+              <tr>
+                <td class="py-3 px-4 font-semibold text-white">Worst-Case Time</td>
+                <td class="py-3 px-4 font-mono text-emerald-300">O(n + k)</td>
+                <td class="py-3 px-4 font-mono text-sky-300">O(d · (n + b))</td>
+                <td class="py-3 px-4 font-mono text-slate-300">O(n log n)</td>
+                <td class="py-3 px-4 font-mono text-rose-400">O(n²)</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-semibold text-white">Extra Memory</td>
+                <td class="py-3 px-4 font-mono text-amber-300">O(n + k)</td>
+                <td class="py-3 px-4 font-mono text-amber-300">O(n + b)</td>
+                <td class="py-3 px-4 font-mono text-slate-300">O(n)</td>
+                <td class="py-3 px-4 font-mono text-emerald-400">O(log n) in-place</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-semibold text-white">Stability</td>
+                <td class="py-3 px-4 text-emerald-400">Stable</td>
+                <td class="py-3 px-4 text-emerald-400">Stable</td>
+                <td class="py-3 px-4 text-emerald-400">Stable</td>
+                <td class="py-3 px-4 text-rose-400">Unstable</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-semibold text-white">Key Requirement</td>
+                <td class="py-3 px-4 text-slate-300">Small integers [0..k]</td>
+                <td class="py-3 px-4 text-slate-300">Fixed-width integers/strings</td>
+                <td class="py-3 px-4 text-slate-300">Any comparable type</td>
+                <td class="py-3 px-4 text-slate-300">Any comparable type</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Real-World Software Applications -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-[#090d16] border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="text-emerald-400 font-mono text-xs font-bold">01 • GPU COMPUTING</div>
+            <h3 class="font-bold text-white text-sm">NVIDIA CUDA / Thrust</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Parallel Radix Sort is the fastest sorting algorithm on modern GPUs, used in real-time ray tracing BVH construction and physics engines because bucket prefix sums parallelize effortlessly.
+            </p>
+          </div>
+
+          <div class="bg-[#090d16] border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="text-sky-400 font-mono text-xs font-bold">02 • BIOINFORMATICS</div>
+            <h3 class="font-bold text-white text-sm">Suffix Array Construction</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              DNA genome alignment tools use LSD Radix Sort and Counting Sort (DC3 / Skew algorithm) to build suffix arrays over gigabytes of <code class="font-mono">{A, C, G, T}</code> sequences in linear time.
+            </p>
+          </div>
+
+          <div class="bg-[#090d16] border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="text-purple-400 font-mono text-xs font-bold">03 • DATABASES</div>
+            <h3 class="font-bold text-white text-sm">Columnar DB &amp; Hash Joins</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Analytical databases (DuckDB, ClickHouse) use radix partitioning on integer keys and timestamps to group millions of rows without branch mispredictions.
+            </p>
+          </div>
+
+          <div class="bg-[#090d16] border border-slate-800 rounded-xl p-4 space-y-2">
+            <div class="text-amber-300 font-mono text-xs font-bold">04 • SYSTEMS &amp; NETWORKING</div>
+            <h3 class="font-bold text-white text-sm">IP Routing &amp; Packet Queues</h3>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Routers use radix trees and bucket-based priority scheduling on fixed-width 32-bit IPv4 / 128-bit IPv6 headers for deterministic microsecond forwarding.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SLIDE 8: SELF-CHECK QUIZ & CITED SOURCES                              -->
+    <!-- ===================================================================== -->
+    <section id="slide-7" class="slide-section hidden space-y-6">
+      <div class="bg-[#111827] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2.5 mb-2">
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-mono text-xs font-bold border border-emerald-500/30">SECTION 08</span>
+              <span class="text-xs font-mono text-slate-400 uppercase tracking-wider">Knowledge Check &amp; Academic References</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              Self-Check Quiz &amp; Cited Sources
+            </h2>
+          </div>
+          <div id="quiz-score-badge" class="px-4 py-2 rounded-xl bg-[#090d16] border border-slate-800 font-mono text-xs sm:text-sm text-emerald-400 font-bold">
+            Score: 0 / 4
+          </div>
+        </div>
+
+        <!-- 4 Interactive Quiz Questions -->
+        <div id="quiz-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Questions rendered via JS -->
+        </div>
+
+        <!-- Cited Academic Sources -->
+        <div class="bg-[#090d16] border border-slate-800 rounded-2xl p-5 space-y-3">
+          <h3 class="text-sm sm:text-base font-bold text-sky-400 flex items-center gap-2">
+            <span>📚</span> Cited Academic Sources &amp; Course Literature
+          </h3>
+          <ol class="space-y-2 text-xs sm:text-sm text-slate-300 list-decimal list-inside leading-relaxed">
+            <li>
+              <strong class="text-white">Cormen, T. H., Leiserson, C. E., Rivest, R. L., &amp; Stein, C.</strong> (2022). <em>Introduction to Algorithms</em> (4th ed., Chapter 8: "Sorting in Linear Time", pp. 205–218). MIT Press. <span class="text-xs font-mono text-emerald-400">[Course Textbook]</span>
+            </li>
+            <li>
+              <strong class="text-white">Sedgewick, R., &amp; Wayne, K.</strong> (2011). <em>Algorithms</em> (4th ed., Section 5.1: "String Sorts — LSD Radix Sort", pp. 706–711). Addison-Wesley Professional. <span class="text-xs font-mono text-emerald-400">[Course Textbook]</span>
+            </li>
+            <li>
+              <strong class="text-white">Knuth, D. E.</strong> (1998). <em>The Art of Computer Programming, Volume 3: Sorting and Searching</em> (2nd ed., Section 5.2.5: "Sorting by Distribution", pp. 168–179). Addison-Wesley.
+            </li>
+            <li>
+              <strong class="text-white">Merrill, D., &amp; Grimshaw, A.</strong> (2011). High Performance and Scalable Radix Sorting: A case study of implementing dynamic parallelism for GPU computing. <em>Parallel Processing Letters</em>, 21(02), 245–272.
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================================================================= -->
+  <!-- BOTTOM PRESENTATION SLIDE NAVIGATION FOOTER                             -->
+  <!-- ======================================================================= -->
+  <footer class="sticky bottom-0 z-30 backdrop-blur-md bg-[#090d16]/90 border-t border-slate-800/80 py-3 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+      <button id="prev-slide-btn" onclick="prevSlide()" disabled class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 text-xs sm:text-sm font-semibold border border-slate-700 transition-all">
+        ← Previous Section
+      </button>
+
+      <div class="hidden sm:flex items-center gap-2 text-xs font-mono text-slate-400">
+        <span>Data Structures Project • Student Submission</span>
+        <span>•</span>
+        <span id="footer-slide-title" class="text-slate-200">1. The Problem</span>
+      </div>
+
+      <button id="next-slide-btn" onclick="nextSlide()" class="px-4 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs sm:text-sm font-semibold border border-sky-500/40 transition-all">
+        Next Section →
+      </button>
+    </div>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                            -->
+  <!-- ======================================================================= -->
+  <script>
+    // =========================================================================
+    // 1. SLIDE PRESENTATION CONTROLLER (8 MANDATORY SECTIONS)
+    // =========================================================================
+    const SLIDE_TITLES = [
+      "1. The Problem",
+      "2. How It Works",
+      "3. Step-by-Step Example",
+      "4. Interactive Visualizer",
+      "5. Python Code",
+      "6. Complexity & Limits",
+      "7. Comparison & Real-World Use",
+      "8. Self-Check Quiz & Sources"
+    ];
+
+    let currentSlide = 0;
+
+    function goToSlide(index) {
+      if (index < 0 || index >= SLIDE_TITLES.length) return;
+      currentSlide = index;
+
+      for (let i = 0; i < SLIDE_TITLES.length; i++) {
+        const sec = document.getElementById(`slide-${i}`);
+        const pill = document.getElementById(`nav-pill-${i}`);
+        if (i === currentSlide) {
+          sec.classList.remove('hidden');
+          sec.classList.add('slide-enter');
+          pill.className = 'nav-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all bg-emerald-500/15 text-emerald-400 border border-emerald-500/40';
+        } else {
+          sec.classList.add('hidden');
+          sec.classList.remove('slide-enter');
+          pill.className = 'nav-pill px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-slate-400 hover:text-slate-200 border border-transparent';
+        }
+      }
+
+      // Update Progress Bar & Navigation Buttons
+      const pct = ((currentSlide + 1) / SLIDE_TITLES.length) * 100;
+      document.getElementById('top-progress-bar').style.width = `${pct}%`;
+      document.getElementById('slide-counter-badge').textContent = `Slide ${currentSlide + 1} / ${SLIDE_TITLES.length}`;
+      document.getElementById('footer-slide-title').textContent = SLIDE_TITLES[currentSlide];
+
+      document.getElementById('prev-slide-btn').disabled = currentSlide === 0;
+      document.getElementById('next-slide-btn').disabled = currentSlide === SLIDE_TITLES.length - 1;
+      document.getElementById('next-slide-btn').classList.toggle('opacity-40', currentSlide === SLIDE_TITLES.length - 1);
+
+      if (currentSlide !== 3) {
+        stopAutoPlay();
+      } else {
+        updateComplexitySim();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function nextSlide() {
+      if (currentSlide < SLIDE_TITLES.length - 1) goToSlide(currentSlide + 1);
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) goToSlide(currentSlide - 1);
+    }
+
+    // =========================================================================
+    // 2. INTERACTIVE VISUALIZER WITH FULL STEP HISTORY (NEXT & PREVIOUS)
+    // =========================================================================
+    let currentAlgorithm = 'radix'; // 'radix' | 'counting'
+    let baseArray = [170, 45, 75, 90, 802, 24, 2];
+    let autoPlayTimer = null;
+
+    let radixHistory = [];
+    let radixState = {};
+
+    let countingHistory = [];
+    let countingState = {};
+
+    const PLACE_LABELS = [
+      "1s Place (10⁰)",
+      "10s Place (10¹)",
+      "100s Place (10²)",
+      "1000s Place (10³)"
+    ];
+
+    function cloneState(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function selectAlgorithm(algo) {
+      stopAutoPlay();
+      currentAlgorithm = algo;
+      const radixBtn = document.getElementById('algo-radix-btn');
+      const countingBtn = document.getElementById('algo-counting-btn');
+
+      if (algo === 'radix') {
+        radixBtn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-sky-500/15 text-sky-300 border border-sky-500/40';
+        countingBtn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-slate-900/80 text-slate-400 border border-slate-800 hover:text-slate-200';
+        document.getElementById('radix-workspace').classList.remove('hidden');
+        document.getElementById('counting-workspace').classList.add('hidden');
+      } else {
+        countingBtn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-emerald-500/15 text-emerald-300 border border-emerald-500/40';
+        radixBtn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all bg-slate-900/80 text-slate-400 border border-slate-800 hover:text-slate-200';
+        document.getElementById('counting-workspace').classList.remove('hidden');
+        document.getElementById('radix-workspace').classList.add('hidden');
+      }
+      resetVisualizer();
+    }
+
+    function showFeedback(msg) {
+      const el = document.getElementById('input-feedback');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 4000);
+    }
+
+    function applyCustomArray() {
+      stopAutoPlay();
+      const raw = document.getElementById('custom-array-input').value;
+      const parts = raw.split(/[\s,]+/).filter(Boolean);
+      const parsed = [];
+
+      for (const p of parts) {
+        const num = Number(p);
+        if (!Number.isInteger(num) || num < 0 || num > 9999) {
+          showFeedback('Please enter non-negative integers between 0 and 9999.');
+          return;
+        }
+        parsed.push(num);
+      }
+
+      if (parsed.length < 2 || parsed.length > 12) {
+        showFeedback('Please enter between 2 and 12 numbers for clear visualization.');
+        return;
+      }
+
+      if (currentAlgorithm === 'counting' && Math.max(...parsed) > 15) {
+        showFeedback('Tip: Counting Sort displays keys 0..15 best; values above 20 are capped visually.');
+      }
+
+      baseArray = parsed;
+      resetVisualizer();
+    }
+
+    function loadPreset(type) {
+      stopAutoPlay();
+      if (type === 'default') {
+        baseArray = currentAlgorithm === 'radix'
+          ? [170, 45, 75, 90, 802, 24, 2]
+          : [4, 2, 2, 8, 3, 3, 1];
+      } else {
+        baseArray = Array.from({ length: 7 }, () => {
+          if (currentAlgorithm === 'radix') {
+            const scale = [10, 100, 1000][Math.floor(Math.random() * 3)];
+            return Math.floor(Math.random() * scale);
+          }
+          return Math.floor(Math.random() * 10);
+        });
+      }
+      document.getElementById('custom-array-input').value = baseArray.join(', ');
+      resetVisualizer();
+    }
+
+    function resetVisualizer() {
+      stopAutoPlay();
+      if (currentAlgorithm === 'radix') {
+        initRadixState();
+        renderRadix();
+      } else {
+        initCountingState();
+        renderCounting();
+      }
+      updateHistoryButtons();
+    }
+
+    function updateHistoryButtons() {
+      const hasHistory = currentAlgorithm === 'radix' ? radixHistory.length > 0 : countingHistory.length > 0;
+      const isDone = currentAlgorithm === 'radix' ? radixState.phase === 'done' : countingState.phase === 'done';
+      document.getElementById('prev-step-btn').disabled = !hasHistory;
+      document.getElementById('next-step-btn').disabled = isDone;
+      document.getElementById('next-step-btn').classList.toggle('opacity-40', isDone);
+    }
+
+    // --- RADIX SORT STATE & STEPPER ---
+    function initRadixState() {
+      const maxVal = Math.max(...baseArray);
+      const maxDigits = maxVal === 0 ? 1 : Math.floor(Math.log10(maxVal)) + 1;
+      radixHistory = [];
+      radixState = {
+        array: [...baseArray],
+        buckets: Array.from({ length: 10 }, () => []),
+        digitIndex: 0,
+        maxDigits: maxDigits,
+        phase: 'distribute',
+        currentIndex: 0,
+        placedMask: Array(baseArray.length).fill(false),
+        collectBucketIdx: 0,
+        collectedArray: [],
+        stepCount: 0,
+        lastBucket: -1,
+        explanation: 'Press <span class="text-emerald-400 font-bold">Next Step →</span> to place the first element into its matching digit bucket.'
+      };
+    }
+
+    function stepRadix() {
+      if (radixState.phase === 'done') {
+        stopAutoPlay();
+        return;
+      }
+
+      radixHistory.push(cloneState(radixState));
+      const st = radixState;
+      st.stepCount++;
+
+      const exp = Math.pow(10, st.digitIndex);
+      const placeName = PLACE_LABELS[st.digitIndex] || `10^${st.digitIndex} Place`;
+
+      if (st.phase === 'distribute') {
+        const val = st.array[st.currentIndex];
+        const digit = Math.floor(val / exp) % 10;
+
+        st.buckets[digit].push(val);
+        st.placedMask[st.currentIndex] = true;
+        st.lastBucket = digit;
+
+        st.explanation =
+          `<span class="text-sky-400 font-mono font-bold">[${placeName}]</span> ` +
+          `Inspecting <span class="text-white font-mono font-bold">${val}</span>: digit is ` +
+          `<span class="text-emerald-400 font-mono font-bold">${digit}</span> → dropped into ` +
+          `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-mono border border-emerald-500/30">Bucket [${digit}]</span>.`;
+
+        st.currentIndex++;
+        if (st.currentIndex >= st.array.length) {
+          st.phase = 'collect';
+          st.collectBucketIdx = 0;
+          st.collectedArray = [];
+        }
+      } else if (st.phase === 'collect') {
+        while (st.collectBucketIdx < 10 && st.buckets[st.collectBucketIdx].length === 0) {
+          st.collectBucketIdx++;
+        }
+
+        if (st.collectBucketIdx < 10) {
+          const bIdx = st.collectBucketIdx;
+          const items = [...st.buckets[bIdx]];
+          st.collectedArray.push(...items);
+          st.buckets[bIdx] = [];
+          st.lastBucket = bIdx;
+
+          st.explanation =
+            `<span class="text-amber-300 font-mono font-bold">[Collect FIFO]</span> ` +
+            `Emptied <span class="text-emerald-400 font-mono font-bold">Bucket [${bIdx}]</span> ` +
+            `(<span class="text-white font-mono">[${items.join(', ')}]</span>) back into the working array.`;
+
+          st.collectBucketIdx++;
+        }
+
+        if (!st.buckets.some(b => b.length > 0)) {
+          st.array = [...st.collectedArray];
+          st.digitIndex++;
+
+          if (st.digitIndex >= st.maxDigits) {
+            st.phase = 'done';
+            st.lastBucket = -1;
+            st.explanation =
+              `<span class="text-emerald-400 font-bold">✓ Radix Sort Complete!</span> ` +
+              `All ${st.maxDigits} digit passes finished. The array is completely sorted without a single pairwise comparison.`;
+            stopAutoPlay();
+          } else {
+            st.phase = 'distribute';
+            st.currentIndex = 0;
+            st.placedMask = Array(st.array.length).fill(false);
+          }
+        }
+      }
+
+      renderRadix();
+      updateHistoryButtons();
+    }
+
+    function highlightDigit(num, digitIndex, isActive) {
+      const str = String(num);
+      const pos = str.length - 1 - digitIndex;
+      if (pos < 0) {
+        return `<span class="text-slate-500 text-xs mr-0.5 border-b border-emerald-400/70">0</span><span>${str}</span>`;
+      }
+      return str.split('').map((ch, idx) => {
+        if (idx === pos) {
+          return `<span class="${isActive ? 'text-[#05100c] bg-emerald-400 px-1 rounded font-extrabold' : 'text-emerald-400 underline decoration-2 underline-offset-4 font-extrabold'}">${ch}</span>`;
+        }
+        return `<span>${ch}</span>`;
+      }).join('');
+    }
+
+    function renderRadix() {
+      const st = radixState;
+      document.getElementById('step-explanation').innerHTML = st.explanation;
+      document.getElementById('radix-step-counter').textContent = `Step ${st.stepCount}`;
+      document.getElementById('radix-pass-badge').textContent = st.phase === 'done'
+        ? 'Completed ✓'
+        : `Pass ${st.digitIndex + 1} of ${st.maxDigits}: ${PLACE_LABELS[st.digitIndex] || ''}`;
+
+      const phaseBadge = document.getElementById('radix-phase-badge');
+      if (st.phase === 'distribute') {
+        phaseBadge.textContent = '1. Distribute to Buckets';
+        phaseBadge.className = 'text-xs sm:text-sm font-mono font-semibold text-emerald-400';
+      } else if (st.phase === 'collect') {
+        phaseBadge.textContent = '2. Collect Buckets (0 → 9)';
+        phaseBadge.className = 'text-xs sm:text-sm font-mono font-semibold text-amber-300';
+      } else {
+        phaseBadge.textContent = 'Sorted ✓';
+        phaseBadge.className = 'text-xs sm:text-sm font-mono font-semibold text-sky-400';
+      }
+
+      // Render Array
+      const arrEl = document.getElementById('radix-array-container');
+      const displayArr = st.phase === 'collect' ? st.collectedArray : st.array;
+      if (displayArr.length === 0 && st.phase === 'collect') {
+        arrEl.innerHTML = `<span class="text-xs font-mono text-slate-500 italic">Collecting elements from buckets 0 to 9...</span>`;
+      } else {
+        arrEl.innerHTML = displayArr.map((val, idx) => {
+          const isDist = st.phase === 'distribute';
+          const isCurr = isDist && idx === st.currentIndex;
+          const isPlaced = isDist && st.placedMask[idx];
+
+          let cls = 'bg-[#090d16] border-slate-700 text-slate-200';
+          if (st.phase === 'done') cls = 'bg-emerald-500/10 border-emerald-500/50 text-emerald-200 neon-green';
+          else if (isCurr) cls = 'bg-sky-500/15 border-sky-400 text-white scale-105 neon-blue';
+          else if (isPlaced) cls = 'bg-[#090d16]/40 border-slate-800 text-slate-600 opacity-40';
+
+          return `
+            <div class="px-3.5 py-2 rounded-xl border font-mono text-base font-bold transition-all flex flex-col items-center min-w-[60px] ${cls}">
+              <div>${st.phase === 'done' ? val : highlightDigit(val, st.digitIndex, isCurr)}</div>
+              <span class="text-[10px] font-normal text-slate-500">[${idx}]</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Render 10 Buckets
+      document.getElementById('radix-buckets-grid').innerHTML = st.buckets.map((items, bIdx) => {
+        const active = bIdx === st.lastBucket;
+        const boxCls = active ? 'border-emerald-400/70 bg-emerald-500/5 neon-green' : 'border-slate-800 bg-[#090d16]/90';
+        const itemsHtml = items.length === 0
+          ? `<div class="h-full flex items-center justify-center text-[11px] font-mono text-slate-600 py-3">empty</div>`
+          : items.map((item, i) => {
+              const newest = active && i === items.length - 1 && st.phase !== 'collect';
+              return `
+                <div class="w-full py-1 px-2 rounded-lg text-center font-mono text-xs sm:text-sm font-bold border ${
+                  newest ? 'animate-pop bg-emerald-500/20 border-emerald-400 text-emerald-300' : 'bg-[#111827] border-slate-700/80 text-slate-200'
+                }">
+                  ${highlightDigit(item, st.digitIndex, false)}
+                </div>
+              `;
+            }).join('');
+
+        return `
+          <div class="rounded-xl border p-2 flex flex-col justify-between min-h-[145px] transition-all ${boxCls}">
+            <div class="flex-1 flex flex-col-reverse gap-1.5 justify-start mb-2">${itemsHtml}</div>
+            <div class="pt-1.5 border-t border-slate-800 flex items-center justify-between">
+              <span class="text-[10px] font-mono text-slate-500">Digit</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-sky-400 font-mono text-xs font-bold">${bIdx}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- COUNTING SORT STATE & STEPPER ---
+    function initCountingState() {
+      const capped = baseArray.map(v => Math.min(v, 20));
+      const maxVal = Math.max(...capped);
+      countingHistory = [];
+      countingState = {
+        input: capped,
+        maxVal: maxVal,
+        count: Array(maxVal + 1).fill(0),
+        output: Array(capped.length).fill(null),
+        phase: 'count',
+        idx: 0,
+        activeCountIdx: -1,
+        activeOutputIdx: -1,
+        stepCount: 0,
+        explanation: 'Press <span class="text-emerald-400 font-bold">Next Step →</span> to count key frequencies.'
+      };
+    }
+
+    function stepCounting() {
+      if (countingState.phase === 'done') {
+        stopAutoPlay();
+        return;
+      }
+
+      countingHistory.push(cloneState(countingState));
+      const st = countingState;
+      st.stepCount++;
+
+      if (st.phase === 'count') {
+        const val = st.input[st.idx];
+        st.count[val]++;
+        st.activeCountIdx = val;
+        st.explanation = `<span class="text-sky-400 font-mono font-bold">[1. Tally]</span> Read <span class="text-white font-mono font-bold">${val}</span> → incremented <span class="text-emerald-400 font-mono font-bold">count[${val}]</span> to ${st.count[val]}.`;
+        st.idx++;
+        if (st.idx >= st.input.length) {
+          st.phase = 'prefix';
+          st.idx = 1;
+          st.activeCountIdx = -1;
+        }
+      } else if (st.phase === 'prefix') {
+        if (st.idx <= st.maxVal) {
+          const prev = st.count[st.idx - 1];
+          const curr = st.count[st.idx];
+          st.count[st.idx] = prev + curr;
+          st.activeCountIdx = st.idx;
+          st.explanation = `<span class="text-amber-300 font-mono font-bold">[2. Prefix Sum]</span> <span class="font-mono text-emerald-400">count[${st.idx}] = ${curr} + ${prev} = ${st.count[st.idx]}</span> (ending boundary).`;
+          st.idx++;
+        }
+        if (st.idx > st.maxVal) {
+          st.phase = 'place';
+          st.idx = st.input.length - 1;
+        }
+      } else if (st.phase === 'place') {
+        const val = st.input[st.idx];
+        const pos = st.count[val] - 1;
+        st.output[pos] = val;
+        st.count[val]--;
+        st.activeCountIdx = val;
+        st.activeOutputIdx = pos;
+        st.explanation = `<span class="text-emerald-400 font-mono font-bold">[3. Stable Place]</span> Placed <span class="text-white font-mono font-bold">${val}</span> at <span class="text-sky-400 font-mono font-bold">output[${pos}]</span>.`;
+        st.idx--;
+        if (st.idx < 0) {
+          st.phase = 'done';
+          st.activeCountIdx = -1;
+          st.activeOutputIdx = -1;
+          st.explanation = `<span class="text-emerald-400 font-bold">✓ Counting Sort Complete!</span> Sorted in linear <span class="font-mono">O(n + k)</span> time.`;
+          stopAutoPlay();
+        }
+      }
+
+      renderCounting();
+      updateHistoryButtons();
+    }
+
+    function renderCounting() {
+      const st = countingState;
+      document.getElementById('step-explanation').innerHTML = st.explanation;
+      document.getElementById('counting-range-badge').textContent = `k = ${st.maxVal} (0..${st.maxVal})`;
+      document.getElementById('counting-step-counter').textContent = `Step ${st.stepCount}`;
+
+      const phaseMap = {
+        count: '1. Frequency Tally',
+        prefix: '2. Cumulative Prefix Sums',
+        place: '3. Backward Stable Placement',
+        done: 'Sorted ✓'
+      };
+      document.getElementById('counting-phase-badge').textContent = phaseMap[st.phase];
+
+      document.getElementById('counting-input-container').innerHTML = st.input.map((val, i) => {
+        const curr = (st.phase === 'count' || st.phase === 'place') && i === st.idx;
+        return `
+          <div class="px-3.5 py-1.5 rounded-xl border font-mono text-sm font-bold flex flex-col items-center min-w-[50px] ${
+            curr ? 'bg-sky-500/20 border-sky-400 text-white scale-105 neon-blue' : 'bg-[#090d16] border-slate-700 text-slate-200'
+          }">
+            <span>${val}</span>
+            <span class="text-[10px] font-normal text-slate-500">[${i}]</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('counting-count-container').innerHTML = st.count.map((cnt, key) => {
+        const hit = key === st.activeCountIdx;
+        return `
+          <div class="px-2.5 py-1.5 rounded-xl border font-mono flex flex-col items-center min-w-[48px] ${
+            hit ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300 scale-105 neon-green' : 'bg-[#090d16] border-slate-800 text-slate-300'
+          }">
+            <span class="text-[10px] text-sky-400">k=${key}</span>
+            <span class="text-sm font-bold">${cnt}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('counting-output-container').innerHTML = st.output.map((val, i) => {
+        const filled = val !== null;
+        const justPlaced = i === st.activeOutputIdx;
+        return `
+          <div class="px-3.5 py-1.5 rounded-xl border font-mono text-sm font-bold flex flex-col items-center min-w-[50px] ${
+            st.phase === 'done'
+              ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
+              : justPlaced
+              ? 'animate-pop bg-emerald-500/25 border-emerald-400 text-white neon-green'
+              : filled
+              ? 'bg-[#090d16] border-sky-500/40 text-sky-300'
+              : 'bg-[#090d16]/50 border-dashed border-slate-800 text-slate-600'
+          }">
+            <span>${filled ? val : '—'}</span>
+            <span class="text-[10px] font-normal text-slate-500">[${i}]</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- UNIFIED NEXT / PREVIOUS / AUTOPLAY ---
+    function handleNextStep() {
+      if (currentAlgorithm === 'radix') stepRadix();
+      else stepCounting();
+    }
+
+    function handlePrevStep() {
+      stopAutoPlay();
+      if (currentAlgorithm === 'radix' && radixHistory.length > 0) {
+        radixState = radixHistory.pop();
+        renderRadix();
+      } else if (currentAlgorithm === 'counting' && countingHistory.length > 0) {
+        countingState = countingHistory.pop();
+        renderCounting();
+      }
+      updateHistoryButtons();
+    }
+
+    function toggleAutoPlay() {
+      if (autoPlayTimer) {
+        stopAutoPlay();
+      } else {
+        const isDone = (currentAlgorithm === 'radix' && radixState.phase === 'done') ||
+                       (currentAlgorithm === 'counting' && countingState.phase === 'done');
+        if (isDone) resetVisualizer();
+
+        document.getElementById('autoplay-icon').textContent = '⏸';
+        document.getElementById('autoplay-label').textContent = 'Pause';
+        handleNextStep();
+        autoPlayTimer = setInterval(handleNextStep, 700);
+      }
+    }
+
+    function stopAutoPlay() {
+      if (autoPlayTimer) {
+        clearInterval(autoPlayTimer);
+        autoPlayTimer = null;
+      }
+      document.getElementById('autoplay-icon').textContent = '▶';
+      document.getElementById('autoplay-label').textContent = 'Auto';
+    }
+
+    // =========================================================================
+    // 3. COMPLEXITY CROSSOVER SIMULATOR
+    // =========================================================================
+    function updateComplexitySim() {
+      const n = Number(document.getElementById('sim-n').value);
+      const d = Number(document.getElementById('sim-d').value);
+      const k = Number(document.getElementById('sim-k').value);
+
+      document.getElementById('sim-n-val').textContent = n.toLocaleString('en-US');
+      document.getElementById('sim-d-val').textContent = `${d} digits`;
+      document.getElementById('sim-k-val').textContent = k.toLocaleString('en-US');
+
+      const compOps = Math.round(n * Math.log2(n));
+      const radixOps = d * (n + 10);
+      const countingOps = n + k;
+
+      document.getElementById('ops-comparison').textContent = `${compOps.toLocaleString('en-US')} ops`;
+      document.getElementById('ops-radix').textContent = `${radixOps.toLocaleString('en-US')} ops`;
+      document.getElementById('ops-counting').textContent = `${countingOps.toLocaleString('en-US')} ops`;
+
+      const maxOps = Math.max(compOps, radixOps, countingOps);
+      document.getElementById('bar-comparison').style.width = `${Math.max(4, (compOps / maxOps) * 100)}%`;
+      document.getElementById('bar-radix').style.width = `${Math.max(4, (radixOps / maxOps) * 100)}%`;
+      document.getElementById('bar-counting').style.width = `${Math.max(4, (countingOps / maxOps) * 100)}%`;
+
+      const verdict = document.getElementById('sim-verdict');
+      const logN = Math.log2(n).toFixed(1);
+
+      if (radixOps < compOps && countingOps < compOps) {
+        verdict.className = 'p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200';
+        verdict.innerHTML = `<strong>Both Beat O(n log n):</strong> Since <code>d = ${d} &lt; log₂(${n.toLocaleString()}) ≈ ${logN}</code> and <code>k = ${k.toLocaleString()}</code> is bounded, linear sorting outperforms comparison sorting.`;
+      } else if (k > compOps) {
+        verdict.className = 'p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200';
+        verdict.innerHTML = `<strong>Counting Sort Limit Hit (k ≫ n):</strong> Key range <code>k = ${k.toLocaleString()}</code> exceeds <code>n log n</code>, wasting time &amp; memory. <strong>Radix Sort</strong> avoids this by splitting keys into <code>d</code> digits.`;
+      } else {
+        verdict.className = 'p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200';
+        verdict.innerHTML = `<strong>Crossover Region:</strong> Digit count <code>d = ${d}</code> approaches <code>log₂(n) ≈ ${logN}</code>, narrowing the asymptotic advantage over Merge/Quick Sort.`;
+      }
+    }
+
+    // =========================================================================
+    // 4. PYTHON CODE COPY & BLOB DOWNLOAD (.py FILE)
+    // =========================================================================
+    function copyPythonCode(btn) {
+      const code = document.getElementById('python-source-code').innerText;
+      const ta = document.createElement('textarea');
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+
+      const orig = btn.textContent;
+      btn.textContent = 'Copied ✓';
+      btn.classList.add('text-emerald-400');
+      setTimeout(() => {
+        btn.textContent = orig;
+        btn.classList.remove('text-emerald-400');
+      }, 1800);
+    }
+
+    function downloadPythonFile() {
+      const code = document.getElementById('python-source-code').innerText;
+      const blob = new Blob([code], { type: 'text/x-python;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sorting.py';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // 5. SELF-CHECK QUIZ (4 QUESTIONS WITH INSTANT FEEDBACK)
+    // =========================================================================
+    const QUIZ_DATA = [
+      {
+        q: "1. Why MUST the inner digit-sorting subroutine in LSD Radix Sort be stable?",
+        options: [
+          "To reduce memory usage from O(n) to O(1)",
+          "So that ties in the current digit preserve the sorted order from previous less-significant digits",
+          "Because unstable sorting cannot handle base-10 numbers"
+        ],
+        correct: 1,
+        explanation: "Correct! Stability guarantees that when two numbers share the same current digit (e.g., 170 and 75 both have 7 in the tens place), their earlier ordering (170 vs 75) is preserved."
+      },
+      {
+        q: "2. What is the worst-case time complexity of Counting Sort when sorting n integers in the range [0, k]?",
+        options: [
+          "O(n log k)",
+          "O(n + k)",
+          "O(n · k)"
+        ],
+        correct: 1,
+        explanation: "Correct! Counting Sort makes one O(n) pass to count keys, one O(k) pass for prefix sums, and one O(n) pass to build the output array: O(n + k)."
+      },
+      {
+        q: "3. Which scenario represents a major limitation where Counting Sort performs poorly compared to Quick Sort?",
+        options: [
+          "Sorting 1,000,000 student exam scores between 0 and 100",
+          "Sorting 10 integers whose values range from 0 to 1,000,000,000 (k ≫ n)",
+          "Sorting an array containing duplicate numbers"
+        ],
+        correct: 1,
+        explanation: "Correct! When k = 10⁹ and n = 10, Counting Sort must allocate and scan a 1-billion-element count array, whereas Quick Sort finishes in ~30 comparisons."
+      },
+      {
+        q: "4. How do Counting Sort and Radix Sort bypass the Ω(n log n) lower bound for sorting?",
+        options: [
+          "By using a faster binary search tree",
+          "By avoiding pairwise element comparisons and using key/digit values directly as array indices",
+          "By sorting elements in parallel across multiple CPU cores"
+        ],
+        correct: 1,
+        explanation: "Correct! The Ω(n log n) lower bound applies strictly to comparison-based decision trees. Direct address indexing extracts multiple bits of information per operation."
+      }
+    ];
+
+    let quizAnswers = Array(QUIZ_DATA.length).fill(null);
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      container.innerHTML = QUIZ_DATA.map((item, qIdx) => {
+        const chosen = quizAnswers[qIdx];
+        const optionsHtml = item.options.map((opt, oIdx) => {
+          let btnCls = 'bg-[#111827] border-slate-800 text-slate-300 hover:border-slate-600';
+          if (chosen !== null) {
+            if (oIdx === item.correct) {
+              btnCls = 'bg-emerald-500/15 border-emerald-500 text-emerald-200 font-semibold';
+            } else if (oIdx === chosen && chosen !== item.correct) {
+              btnCls = 'bg-rose-500/15 border-rose-500 text-rose-200';
+            } else {
+              btnCls = 'bg-[#111827]/60 border-slate-800/60 text-slate-500';
+            }
+          }
+          return `
+            <button onclick="answerQuiz(${qIdx}, ${oIdx})" class="w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition-all ${btnCls}">
+              <span class="font-mono font-bold mr-2">${String.fromCharCode(65 + oIdx)}.</span>${opt}
+            </button>
+          `;
+        }).join('');
+
+        const feedbackHtml = chosen !== null
+          ? `<div class="mt-3 p-3 rounded-xl text-xs leading-relaxed ${
+              chosen === item.correct
+                ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-300'
+                : 'bg-rose-500/10 border border-rose-500/30 text-rose-300'
+            }">${chosen === item.correct ? item.explanation : 'Incorrect — ' + item.explanation}</div>`
+          : '';
+
+        return `
+          <div class="bg-[#090d16] border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-white mb-3">${item.q}</h3>
+              <div class="space-y-2">${optionsHtml}</div>
+            </div>
+            ${feedbackHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function answerQuiz(qIdx, oIdx) {
+      quizAnswers[qIdx] = oIdx;
+      const score = quizAnswers.reduce((acc, ans, idx) => acc + (ans === QUIZ_DATA[idx].correct ? 1 : 0), 0);
+      document.getElementById('quiz-score-badge').textContent = `Score: ${score} / ${QUIZ_DATA.length}`;
+      renderQuiz();
+    }
+
+    // Keyboard navigation: Left/Right arrows move slides (unless typing in input)
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement.tagName === 'INPUT') return;
+      if (e.key === 'ArrowRight') nextSlide();
+      else if (e.key === 'ArrowLeft') prevSlide();
+    });
+
+    // Initialize everything on load
+    window.addEventListener('DOMContentLoaded', () => {
+      goToSlide(0);
+      initRadixState();
+      renderRadix();
+      updateHistoryButtons();
+      updateComplexitySim();
+      renderQuiz();
+    });
+  </script>
+</body>
+</html>
